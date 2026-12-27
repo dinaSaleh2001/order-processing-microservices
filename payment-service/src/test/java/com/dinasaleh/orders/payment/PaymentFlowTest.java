@@ -20,11 +20,11 @@ import com.dinasaleh.orders.payment.service.PaymentStore;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -34,18 +34,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(properties = {
         "spring.datasource.password=replaced-by-testcontainers",
         "app.outbox.delay=100ms"})
-@Testcontainers
 class PaymentFlowTest {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
-
-    @Container
-    @ServiceConnection
-    static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.2.2");
+    @Autowired
+    private KafkaContainer kafka;
 
     @Autowired
     private KafkaTemplate<String, String> kafkaTemplate;
@@ -127,5 +121,22 @@ class PaymentFlowTest {
                 .param("id", event.eventId())
                 .query(Integer.class)
                 .single()).isEqualTo(1));
+    }
+
+    /** As beans, the containers stop after the application, so its scheduled jobs never lose them. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Containers {
+
+        @Bean
+        @ServiceConnection
+        PostgreSQLContainer postgres() {
+            return new PostgreSQLContainer("postgres:17");
+        }
+
+        @Bean
+        @ServiceConnection
+        KafkaContainer kafka() {
+            return new KafkaContainer("apache/kafka:4.2.2");
+        }
     }
 }
