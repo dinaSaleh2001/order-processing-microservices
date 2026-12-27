@@ -1,0 +1,10 @@
+# Change these to the addresses of your PostgreSQL and Kafka
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-processing-config
+data:
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  ORDER_DB_URL: jdbc:postgresql://postgres:5432/orders
+  INVENTORY_DB_URL: jdbc:postgresql://postgres:5432/inventory
+  PAYMENT_DB_URL: jdbc:postgresql://postgres:5432/payments
